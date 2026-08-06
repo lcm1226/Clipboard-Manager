@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'ClipboardManager'">
+    <ApplicationIcon>$(MSBuildThisFileDirectory)assets\clipboard-manager.ico</ApplicationIcon>
+  </PropertyGroup>
+</Project>

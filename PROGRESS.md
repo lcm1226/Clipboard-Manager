@@ -1,0 +1,106 @@
+# Progress
+## 2026-07-10
+- .NET 8 WPF 앱 신규 구성
+- 이벤트 기반 텍스트/이미지/파일 수집, 중복 제거 및 카테고리별 20개 제한 구현
+- DPAPI 암호화 저장, 트레이, 일시정지, 삭제 구현
+- 모니터 선택, 좌/우 앵커, 자유 배치 및 크기/위치 저장 구현
+- 핵심 기록 로직 테스트 러너 추가
+
+## 검증
+- `dotnet build .\ClipboardManager.sln -c Release`: 경고 0, 오류 0
+- 핵심 테스트 7개 통과: 중복 이동, 카테고리 한도, 누락 경로, 삭제
+- 실제 텍스트 복사 이벤트 수신 및 DPAPI 암호화 `history.dat` 생성 확인
+- 3초 유휴 측정에서 프로세스 누적 CPU 시간 증가 없음
+- 앱 프로세스 응답 및 트레이 상주 확인
+- 스크린샷은 생성했으나 Windows 샌드박스 ACL 오류로 이미지 직접 판독은 미완료
+
+
+## 2026-07-11 배포
+- self-contained Windows x64 단일 EXE 게시
+- 바탕화면과 현재 사용자 시작프로그램 폴더에 동일 EXE 배치
+- 단일 인스턴스 보호 추가 및 두 번째 실행 즉시 종료 확인
+- 두 배포 파일의 SHA-256 해시 일치 확인
+
+
+## 2026-07-11 App icon
+- Converted the supplied PNG into a 7-size Windows ICO (16-256 px).
+- Embedded the icon in the executable and republished the self-contained build.
+- Replaced Desktop and Startup executables; verified matching hashes and successful launch.
+
+
+## 2026-07-11 UI follow-up
+- Replaced the font-dependent media tab glyph with a fixed vector image icon.
+- Replaced the ambiguous II control with stateful pause/play vector controls and tooltips.
+- Moved window and item delete X controls upward by 4 px.
+- Added mutually exclusive Top, Normal, and Bottom window-level modes.
+- Renamed status to Clipboard monitoring and clarified the monitored formats.
+- Build and 7 core tests passed; self-contained Desktop and Startup EXEs redeployed.
+
+
+## 2026-07-11 Header, focus, and tray follow-up
+- Rollback snapshot: backups/20260711-034607 (source, runtime settings, Desktop EXE, Startup EXE).
+- Raised window and item delete controls to -6 px.
+- Added standard Normal-mode click focus; verified another app can cover it afterward.
+- Removed the white non-client edge with WindowChrome; added a black header and a 2 px separator after a 3 px gap.
+- System tray now extracts and uses the same embedded application icon as the EXE.
+- Build passed with zero warnings/errors; 7/7 core tests passed; deployment hashes match.
+
+
+## 2026-07-11 Z-order and privacy tooltip follow-up
+- Rollback snapshot: backups/20260711-035908.
+- Window level modes now call TOPMOST, NOTOPMOST+TOP, and NOTOPMOST+BOTTOM immediately.
+- Internal handled child clicks are captured via handledEventsToo and force foreground in Normal mode.
+- Verified internal-area click focus and subsequent other-app cover behavior with real mouse input.
+- Raised item delete X to -8 px; raised minimize to -5 px and window X to -11 px.
+- Expanded monitoring tooltip: local Windows events only, no cloud/external server, DPAPI local encryption, pause guidance for sensitive data.
+- Build passed with zero warnings/errors; 7/7 tests passed; Desktop and Startup EXEs redeployed.
+
+
+## 2026-07-11 Header micro-adjustment
+- Raised the window close X by another 2 px (final margin -13 px).
+- Removed the previously added 2 px header separator.
+- Retained only the 3 px spacing below the 26 px header controls (header row now 29 px).
+- Build passed with zero warnings/errors; 7/7 tests passed; Desktop and Startup EXEs redeployed.
+
+
+## 2026-07-11 Long-text preview and tooltip follow-up
+- Rollback snapshot: backups/20260711-041212.
+- Removed the apparent black hover stripe by keeping the 26 px hover surface fixed and offsetting only the glyphs.
+- Long text preview now uses the first two non-empty lines and appends two spaces plus ellipsis when truncated.
+- Replaced the unbounded text tooltip with an auto-sized, max 540x380 tooltip and a max 360 px vertical ScrollViewer.
+- Added explicit mouse-wheel forwarding to the tooltip ScrollViewer.
+- Added long-preview regression coverage; 8/8 core tests pass and deployment hashes match.
+
+
+## 2026-07-11 Close-position restoration
+- Compared the previous and current close glyph using captured white-pixel bounds.
+- Restored the close glyph to the previous visual height and kept the hover surface independent.
+- Increased the black header, inner title grid, and hover surface from 26 px to 27 px.
+- Preserved bounded long-text tooltip mouse-wheel scrolling.
+- Build passed and Desktop/Startup self-contained EXEs were redeployed.
+
+
+## 2026-07-11 Header optical centering
+- Moved the close glyph downward and aligned the minimize glyph to the same optical center.
+- Applied a shared vertical correction to status text, settings, minimize, and close glyphs while keeping hover surfaces fixed.
+- Kept the black header at 27 px and centered content to balance top and bottom padding.
+- Verified a fresh header render where supported; WPF PrintWindow omits custom right-side button templates on this host.
+- 8/8 tests pass; Desktop and Startup hashes match; latest app responds.
+
+
+## 2026-07-11 Header padding and startup cleanup
+- Removed the Startup-folder EXE while preserving the user-selected HKCU Run registration.
+- Confirmed tray ghost icons are Explorer cache only: one real process, no resource or security impact.
+- Optically aligned status, settings, minimize, and close controls to the 27 px header center.
+- Final status render measured y=11-24 with exactly 11 px top and 11 px bottom padding.
+- Build passed, 8/8 tests passed, Desktop EXE redeployed, latest app responds.
+
+## 2026-08-03 Windows 11 portable package
+- Rebuilt the latest source as a self-contained single-file `win-x64` executable for Windows 11.
+- Verified a clean Release build with zero warnings/errors and 23/23 core tests passing.
+- Packaged only `Clipboard Manager.exe` so the archive can be extracted and run without installing .NET.
+
+## 2026-08-06 GitHub source repository
+- Added a repository ignore policy that excludes builds, packaged executables, backups, screenshots, IDE files, and local runtime data.
+- Replaced the damaged README with UTF-8 Korean setup, clone, pull, test, and single-file publish instructions.
+- Prepared the source, tests, and application icon for the initial private GitHub repository push.

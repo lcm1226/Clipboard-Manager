@@ -1,0 +1,10 @@
+global using System;
+global using System.Collections.Generic;
+global using System.IO;
+global using System.Linq;
+global using System.Threading.Tasks;
+global using Clipboard = System.Windows.Clipboard;
+global using TextDataFormat = System.Windows.TextDataFormat;
+global using Button = System.Windows.Controls.Button;
+global using Color = System.Windows.Media.Color;
+global using ColorConverter = System.Windows.Media.ColorConverter;

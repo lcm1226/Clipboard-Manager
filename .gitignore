@@ -1,0 +1,28 @@
+# Build outputs
+**/bin/
+**/obj/
+publish/
+TestResults/
+
+# Local backups and verification captures
+backups/
+artifacts/
+
+# Packaged binaries
+*.exe
+*.pdb
+*.zip
+
+# User-specific runtime data
+settings.runtime.json
+history.dat
+*.tmp
+
+# IDE and operating-system files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
