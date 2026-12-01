@@ -1,0 +1,12 @@
+schema_version: 1
+status: "active"
+scope: "repository-native"
+
+canonical_entrypoint:
+  command: "dotnet run --project tests/ClipboardManager.Tests/ClipboardManager.Tests.csproj -c Release"
+  working_directory: "repository_root"
+  required_runtime: "Windows and .NET 8 SDK or compatible later SDK"
+  mutates_repository: false
+
+notes:
+  - "Declaration alone is not execution evidence or a PASS result."
