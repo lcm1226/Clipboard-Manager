@@ -10,6 +10,8 @@ public sealed class AppSettings
     public double? Left { get; set; }
     public double? Top { get; set; }
     public int? HistoryLimit { get; set; }
+    public int TextColumns { get; set; } = 1;
+    public int MediaColumns { get; set; } = 2;
     public DockMode Dock { get; set; } = DockMode.Right;
     public string? MonitorDevice { get; set; }
     public bool Topmost { get; set; } = true;

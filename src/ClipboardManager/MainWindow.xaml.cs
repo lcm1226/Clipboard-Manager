@@ -86,7 +86,8 @@ public partial class MainWindow : Window
         for (var index = 0; index < next.Count; index++)
         {
             if (index == rows.Count) rows.Add(next[index]);
-            else if (rows[index] != next[index]) rows[index] = next[index];
+            else if (rows[index].GetType() != next[index].GetType() ||
+                     !EntriesInRow(rows[index]).SequenceEqual(EntriesInRow(next[index]))) rows[index] = next[index];
         }
         while (rows.Count > next.Count) rows.RemoveAt(rows.Count - 1);
         var emptyMessage = string.IsNullOrWhiteSpace(query) ? "복사한 항목이 여기에 표시됩니다" : "이 탭에 검색 결과가 없습니다";
@@ -97,10 +98,13 @@ public partial class MainWindow : Window
             UIElementAutomationPeer.CreatePeerForElement(EmptyText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 
-    private static void AppendRows(List<ClipRow> target, IEnumerable<ClipboardEntry> entries, bool text)
+    private int ColumnsFor(bool text) => Math.Clamp(text ? settings.TextColumns : settings.MediaColumns, 1, 4);
+
+    private void AppendRows(List<ClipRow> target, IEnumerable<ClipboardEntry> entries, bool text)
     {
-        if (text) target.AddRange(entries.Select(entry => new TextClipRow(entry)));
-        else target.AddRange(entries.Chunk(2).Select(pair => new MediaClipRow(pair[0], pair.ElementAtOrDefault(1))));
+        var columns = ColumnsFor(text);
+        foreach (var group in entries.Chunk(columns))
+            target.Add(text ? new TextClipRow(group, columns) : new MediaClipRow(group, columns));
     }
 
     private void Capture(ClipboardEntry entry)
@@ -284,13 +288,35 @@ public partial class MainWindow : Window
             limits.Items.Add(option);
         }
         menu.Items.Add(limits);
+        menu.Items.Add(ColumnOptions("텍스트 열 수", text: true));
+        menu.Items.Add(ColumnOptions("이미지·파일 열 수", text: false));
         Add(menu, "현재 탭 기록 삭제", () => { history.ClearCategory(TextTab.IsChecked == true); Persist(); });
         Add(menu, "전체 기록 삭제", ClearAll);
         menu.PlacementTarget = sender as Button;
         menu.IsOpen = true;
     }
 
-    private static void Add(ContextMenu menu, string text, Action action, bool check = false)
+    private MenuItem ColumnOptions(string label, bool text)
+    {
+        var menu = new MenuItem { Header = $"{label} ({ColumnsFor(text)}열)" };
+        for (var columns = 1; columns <= 4; columns++)
+        {
+            var selected = columns;
+            Add(menu, $"{selected}열", () => SetColumns(text, selected), selected == ColumnsFor(text));
+        }
+        return menu;
+    }
+
+    internal void SetColumns(bool text, int columns)
+    {
+        if (text) settings.TextColumns = columns;
+        else settings.MediaColumns = columns;
+        SaveSettings();
+        rows.Clear();
+        Refresh();
+    }
+
+    private static void Add(ItemsControl menu, string text, Action action, bool check = false)
     {
         var item = new MenuItem { Header = text, IsCheckable = check, IsChecked = check };
         item.Click += (_, _) => action();

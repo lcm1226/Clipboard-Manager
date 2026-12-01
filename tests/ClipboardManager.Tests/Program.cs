@@ -21,9 +21,9 @@ Check(missing.IsMissing, "missing path");
 history.Add(missing); history.Remove(missing.Id);
 Check(!history.Entries.Any(x => x.Id == missing.Id), "delete");
 var longPreview = ClipboardEntry.FromText("**Chunk 9 완료**\n\n1. **What changed**\n- detail");
-Check(longPreview.PreviewText == "**Chunk 9 완료**" + Environment.NewLine + "1. **What changed**  ...", "long preview ellipsis");
+Check(longPreview.PreviewText == "**Chunk 9 완료**" + Environment.NewLine + "1. **What changed** ...", "long preview ellipsis");
 var longLine = ClipboardEntry.FromText("\r\n " + new string('o', 1_000_000) + "\r\n   \r\n두 번째 줄");
-Check(longLine.PreviewText == " " + new string('o', 116) + Environment.NewLine + "두 번째 줄  ...",
+Check(longLine.PreviewText == " " + new string('o', 116) + Environment.NewLine + "두 번째 줄 ...",
     "large text is previewed with the same wrapping and cutoff");
 
 var pins = new ClipboardHistory();

@@ -14,11 +14,8 @@ public abstract record ClipRow
     public bool IsDivider => this is PinDividerRow;
 }
 
-public sealed record TextClipRow(ClipboardEntry Entry) : ClipRow;
-public sealed record MediaClipRow(ClipboardEntry First, ClipboardEntry? Second) : ClipRow
-{
-    public bool HasSecond => Second is not null;
-}
+public sealed record TextClipRow(ClipboardEntry[] Entries, int Columns) : ClipRow;
+public sealed record MediaClipRow(ClipboardEntry[] Entries, int Columns) : ClipRow;
 public sealed record PinDividerRow : ClipRow;
 
 public partial class MainWindow
@@ -84,7 +81,7 @@ public partial class MainWindow
         }
 
         e.Effects = System.Windows.DragDropEffects.Move;
-        var horizontal = target.Kind != ClipboardEntryKind.Text;
+        var horizontal = ColumnsFor(target.Kind == ClipboardEntryKind.Text) > 1;
         if (dropIndicator?.AdornedElement == card && dropIndicator.After == after) return;
         RemoveDropIndicator();
         dropLayer = AdornerLayer.GetAdornerLayer(card);
@@ -123,7 +120,7 @@ public partial class MainWindow
             !history.CanReorder(source, target.Id)) return false;
 
         var position = e.GetPosition(card);
-        after = target.Kind == ClipboardEntryKind.Text
+        after = ColumnsFor(target.Kind == ClipboardEntryKind.Text) == 1
             ? position.Y >= card.ActualHeight / 2
             : position.X >= card.ActualWidth / 2;
         return true;

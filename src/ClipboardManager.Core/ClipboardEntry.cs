@@ -57,7 +57,7 @@ public sealed class ClipboardEntry
                 else second = line;
             }
             var preview = second.IsEmpty ? first.ToString() : string.Concat(first, Environment.NewLine, second);
-            return truncated ? preview + "  ..." : preview;
+            return truncated ? preview + " ..." : preview;
         }
     }
 

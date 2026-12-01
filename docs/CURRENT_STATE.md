@@ -1,6 +1,6 @@
 # Current Engineering State
 
-Status: **ROS FOUNDATION GENERATED**
+Status: **ROS foundation integrated**
 
 ## Current mutable snapshot
 
@@ -16,7 +16,7 @@ Exact live mechanics remain live-GitHub-owned. This deterministic foundation doe
 
 ## Next gate
 
-Reconcile this foundation with live GitHub and actual repository product/decision/contracts before substantive implementation.
+The Windows app supports configurable 1–4 column layouts per tab and width-aware clip previews. The native suite and isolated WPF fixture exercise the implementation. Windows login auto-start behavior must be observed separately from local registration and launch.
 
 ## Authorization boundary
 

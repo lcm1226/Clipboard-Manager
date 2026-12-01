@@ -75,7 +75,7 @@ public partial class MainWindow
         {
             if (e.Key is Key.Left or Key.Right)
             {
-                if (entry.Kind == ClipboardEntryKind.Text) return;
+                if (ColumnsFor(entry.Kind == ClipboardEntryKind.Text) == 1) return;
                 var cards = VisibleCards().ToList();
                 var index = cards.IndexOf(entry) + (e.Key == Key.Left ? -1 : 1);
                 if (cards.ElementAtOrDefault(index) is { } neighbor) FocusCard(neighbor);
@@ -84,7 +84,7 @@ public partial class MainWindow
             {
                 var cardRows = rows.Where(row => !row.IsDivider).ToList();
                 var rowIndex = cardRows.FindIndex(row => EntriesInRow(row).Contains(entry));
-                var column = cardRows.ElementAtOrDefault(rowIndex) is MediaClipRow media && media.Second == entry ? 1 : 0;
+                var column = rowIndex < 0 ? 0 : EntriesInRow(cardRows[rowIndex]).ToList().IndexOf(entry);
                 var nextIndex = rowIndex + (e.Key == Key.Up ? -1 : 1);
                 if (cardRows.ElementAtOrDefault(nextIndex) is { } next)
                 {
@@ -153,9 +153,8 @@ public partial class MainWindow
 
     private static IEnumerable<ClipboardEntry> EntriesInRow(ClipRow row) => row switch
     {
-        TextClipRow text => [text.Entry],
-        MediaClipRow { Second: { } second } media => [media.First, second],
-        MediaClipRow media => [media.First],
+        TextClipRow text => text.Entries,
+        MediaClipRow media => media.Entries,
         _ => []
     };
 

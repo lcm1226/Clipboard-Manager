@@ -119,3 +119,8 @@
 - Last hidden-state sample: private working set 242.1 → 46.3 MiB; total working set 331.3 → 135.1 MiB. This measures an image-heavy fixture. It does not establish identical savings for text-only histories or production clipboard activity.
 - Repeating the updated probe after the final search UI adjustments yielded 39.0 MiB private and 124.9 MiB total in the hidden state.
 - Release builds passed with zero warnings/errors and 27 core assertions passed. The Windows harness verifies minimum-width search rendering, tab filtering, close/reset, and synthetic Unicode/bitmap/file-drop handling with retry, exhaustion, stale sequence, and own-copy cases. It does not inject native mouse/keyboard events or write the system clipboard.
+
+## 2026-12-01 Configurable card columns
+- Added independently stored 1–4 column options for text and media while preserving the existing 1/2 defaults and full-row pin divider. Drag direction and keyboard navigation follow the configured grid.
+- Card previews fit the actual WPF layout width and append one space plus three dots where clipped. Source clipboard content and full-text search stay intact.
+- All 27 core checks passed. Isolated WPF checks verified minimum-width four-column cards, settings persistence, and preview expansion on resize. The self-contained Windows x64 build launched successfully from the Desktop; Windows startup registration was verified separately from a reboot.

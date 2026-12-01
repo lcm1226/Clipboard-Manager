@@ -82,7 +82,7 @@ internal static class Program
         {
             var list = (ListBox)window.FindName("ClipList");
             Require(text ? list.Items.OfType<TextClipRow>().Count() == 20
-                : list.Items.OfType<MediaClipRow>().Sum(row => row.HasSecond ? 2 : 1) == 10,
+                : list.Items.OfType<MediaClipRow>().Sum(row => row.Entries.Length) == 10,
                 "expected item count");
         });
         window.ExitApplication();
@@ -179,6 +179,7 @@ internal static class Program
             "4px boundary has its own full-width media row");
         if (render) Capture(window, Path.Combine(root, "02-media.png"));
         else Sample("100 clips / media tab");
+        if (render) CheckColumns(window, list, root);
 
         window.Hide();
         WaitForRender();
@@ -203,17 +204,50 @@ internal static class Program
         Require(bar.IsVisible && input.ActualWidth > 100 &&
             new TextBoxAutomationPeer(input).GetName() == "현재 탭 기록 검색", "search fits and has an accessible name at minimum width");
         Require(status.Text == "감시 일시정지" && status.ActualWidth > 65, "compact header keeps the pause state readable");
-        Require(list.Items.OfType<TextClipRow>().Single().Entry.Text == "검증용 메모 89", "live search filters the visible list");
+        Require(list.Items.OfType<TextClipRow>().Single().Entries.Single().Text == "검증용 메모 89", "live search filters the visible list");
         Capture(window, Path.Combine(root, "03-search.png"));
         mediaTab.IsChecked = true;
         Require(list.Items.Count == 0 && emptyText.IsVisible && emptyText.Text == "이 탭에 검색 결과가 없습니다", "search follows the active tab");
         input.Text = "이미지";
-        Require(list.Items.OfType<MediaClipRow>().Sum(row => row.HasSecond ? 2 : 1) == 10, "media search restores matching entries");
+        Require(list.Items.OfType<MediaClipRow>().Sum(row => row.Entries.Length) == 10, "media search restores matching entries");
         textTab.IsChecked = true;
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Require(!bar.IsVisible && input.Text.Length == 0 && list.Items.OfType<TextClipRow>().Count() == 90, "closing search restores history");
         Require(GetForegroundWindow() != new WindowInteropHelper(window).Handle, "search verification preserves foreground");
         window.Width = 240;
+    }
+
+    private static void CheckColumns(MainWindow window, ListBox list, string root)
+    {
+        window.Width = window.MinWidth;
+        for (var count = 1; count <= 4; count++)
+        {
+            window.SetColumns(text: false, count);
+            window.UpdateLayout();
+            Require(list.Items.OfType<MediaClipRow>().Any(row => row.Entries.Length == count && row.Columns == count)
+                && list.Items.OfType<PinDividerRow>().Count() == 1, $"media {count} columns keep the pin divider");
+        }
+        Capture(window, Path.Combine(root, "04-media-columns.png"));
+        ((RadioButton)window.FindName("TextTab")).IsChecked = true;
+        window.SetColumns(text: true, 4);
+        WaitForRender();
+        Require(list.Items.OfType<TextClipRow>().Any(row => row is { Columns: 4 } && row.Entries.Length == 4),
+            "text supports four columns");
+        Capture(window, Path.Combine(root, "05-text-columns.png"));
+        var settings = new SettingsService(root).Load();
+        Require(settings.TextColumns == 4 && settings.MediaColumns == 4, "both column counts persist");
+        window.SetColumns(text: true, 1);
+        window.SetColumns(text: false, 2);
+        var preview = new ClipTextPreview
+        {
+            Preview = "한글과 emoji 😀가 들어가는 긴 클립보드 항목입니다. 화면 폭에 맞춰 잘라냅니다.",
+            Child = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12 }
+        };
+        preview.Measure(new Size(80, double.PositiveInfinity));
+        Require(((TextBlock)preview.Child).Text.EndsWith(" ...", StringComparison.Ordinal)
+            && preview.DesiredSize.Height <= 32, "width-limited preview ends with one space and three dots");
+        preview.Measure(new Size(500, double.PositiveInfinity));
+        Require(((TextBlock)preview.Child).Text == preview.Preview, "wide preview restores the original text");
     }
 
     private static void CheckClipboardReads(string root)
