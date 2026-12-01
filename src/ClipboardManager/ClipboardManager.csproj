@@ -10,5 +10,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\ClipboardManager.Core\ClipboardManager.Core.csproj" />
+    <InternalsVisibleTo Include="ClipboardManager.WindowsChecks" />
   </ItemGroup>
 </Project>

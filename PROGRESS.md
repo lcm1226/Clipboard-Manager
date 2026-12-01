@@ -104,3 +104,18 @@
 - Added a repository ignore policy that excludes builds, packaged executables, backups, screenshots, IDE files, and local runtime data.
 - Replaced the damaged README with UTF-8 Korean setup, clone, pull, test, and single-file publish instructions.
 - Prepared the source, tests, and application icon for the initial private GitHub repository push.
+
+## 2026-12-01 Memory audit and history controls
+- Added persistent per-tab, per-section drag ordering, a non-interactive 4 DIP divider, and the shared 20/30/50/100 item limit. Pins have no independent cap. Reducing the limit below the number of pins is rejected. Legacy profiles start with the smallest supported limit that fits their history.
+- Moved original PNGs and bounded thumbnail files to individually encrypted storage. Only metadata stays loaded. Legacy migration preserves image bytes; a damaged index is protected from automatic overwrite. The history list recycles rows and releases them when hidden.
+- Original Desktop app, 35.2 s idle sampling: total working set 153.5–154.7 MiB, private commit 169.2–169.3 MiB, CPU time unchanged. A separate process-counter snapshot recorded 101.3 MiB in the private working set.
+- New Release verification host (100 synthetic clips, including 10 images): private working set 36.3–38.9 MiB; total working set 116.0–125.7 MiB; private commit 81.2–99.7 MiB. The host uses an isolated profile with clipboard monitoring disabled, so this is not a matched before/after production benchmark.
+- Release build produced zero warnings/errors. 24 core assertions passed. Isolated Windows checks covered DPAPI migration, original bytes and portrait thumbnail bounds, image pruning, corrupted-index protection, settings, row virtualization, and the divider. Inspected the rendered text and media screens. Live mouse drag and the replacement of the Desktop binary remain outside the verified results.
+
+## 2026-12-01 Search and matched memory comparison
+- Added collapsible current-tab search below the header, full-text and file-path matching, keyboard navigation and re-copy, and mouse/keyboard alternatives to reorder by dragging.
+- Read clipboard updates with bounded retries and a sequence check. The app marks its own re-copy payloads so the next unrelated copy remains eligible for capture. Existing sensitive-clip retention behavior is preserved.
+- Compared baseline `3347258` with the updated build using the same 20 text clips and 10 synthesized PNGs (43,224,530 original image bytes). Both harnesses used the same WPF window lifecycle and three samples per state with clipboard monitoring disabled. Fixtures and the isolated baseline are in ignored `artifacts/`.
+- Last hidden-state sample: private working set 242.1 → 46.3 MiB; total working set 331.3 → 135.1 MiB. This measures an image-heavy fixture. It does not establish identical savings for text-only histories or production clipboard activity.
+- Repeating the updated probe after the final search UI adjustments yielded 39.0 MiB private and 124.9 MiB total in the hidden state.
+- Release builds passed with zero warnings/errors and 27 core assertions passed. The Windows harness verifies minimum-width search rendering, tab filtering, close/reset, and synthetic Unicode/bitmap/file-drop handling with retry, exhaustion, stale sequence, and own-copy cases. It does not inject native mouse/keyboard events or write the system clipboard.

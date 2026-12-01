@@ -17,11 +17,10 @@ internal static class Dpapi
 
     private static byte[] Transform(byte[] data, bool protect)
     {
-        var inputPtr = Marshal.AllocHGlobal(data.Length);
+        var pinnedInput = GCHandle.Alloc(data, GCHandleType.Pinned);
         try
         {
-            Marshal.Copy(data, 0, inputPtr, data.Length);
-            var input = new DataBlob { Data = inputPtr, Length = data.Length };
+            var input = new DataBlob { Data = pinnedInput.AddrOfPinnedObject(), Length = data.Length };
             DataBlob output;
             var ok = protect
                 ? CryptProtectData(ref input, "ClipboardManager", IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 1, out output)
@@ -35,6 +34,6 @@ internal static class Dpapi
             }
             finally { LocalFree(output.Data); }
         }
-        finally { Marshal.FreeHGlobal(inputPtr); }
+        finally { pinnedInput.Free(); }
     }
 }

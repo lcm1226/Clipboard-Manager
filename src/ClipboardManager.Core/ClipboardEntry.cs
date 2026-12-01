@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Serialization;
 
 namespace ClipboardManager.Core;
 
@@ -12,11 +13,13 @@ public sealed class ClipboardEntry
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.Now;
     public string Fingerprint { get; init; } = "";
     public string? Text { get; init; }
-    public byte[]? ImageBytes { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public byte[]? ImageBytes { get; set; }
     public List<string>? Paths { get; init; }
     public bool IsPinned { get; set; }
     public DateTimeOffset? PinnedAt { get; set; }
 
+    [JsonIgnore]
     public string DisplayText => Kind switch
     {
         ClipboardEntryKind.Text => Text ?? "",
@@ -24,27 +27,41 @@ public sealed class ClipboardEntry
         _ => "이미지"
     };
 
+    [JsonIgnore]
     public string PreviewText
     {
         get
         {
             if (Kind != ClipboardEntryKind.Text) return DisplayText;
-            var lines = (Text ?? string.Empty).Replace("\r\n", "\n").Split('\n')
-                .Where(line => !string.IsNullOrWhiteSpace(line)).Select(line => line.TrimEnd()).ToList();
-            if (lines.Count == 0) return string.Empty;
-            var visible = lines.Take(2).ToList();
-            var truncated = lines.Count > 2;
-            for (var index = 0; index < visible.Count; index++)
+            var remaining = Text.AsSpan();
+            var first = ReadOnlySpan<char>.Empty;
+            var second = ReadOnlySpan<char>.Empty;
+            var truncated = false;
+            while (!remaining.IsEmpty)
             {
-                if (visible[index].Length <= 120) continue;
-                visible[index] = visible[index][..117];
-                truncated = true;
+                var end = remaining.IndexOf('\n');
+                var line = (end < 0 ? remaining : remaining[..end]).TrimEnd();
+                remaining = end < 0 ? [] : remaining[(end + 1)..];
+                if (line.IsEmpty) continue;
+                if (!second.IsEmpty)
+                {
+                    truncated = true;
+                    break;
+                }
+                if (line.Length > 120)
+                {
+                    line = line[..117];
+                    truncated = true;
+                }
+                if (first.IsEmpty) first = line;
+                else second = line;
             }
-            var preview = string.Join(Environment.NewLine, visible);
+            var preview = second.IsEmpty ? first.ToString() : string.Concat(first, Environment.NewLine, second);
             return truncated ? preview + "  ..." : preview;
         }
     }
 
+    [JsonIgnore]
     public bool IsMissing => Kind == ClipboardEntryKind.FileList && (Paths?.Any(path => !File.Exists(path) && !Directory.Exists(path)) ?? true);
 
     public static ClipboardEntry FromText(string text) => new() { Kind = ClipboardEntryKind.Text, Text = text, Fingerprint = Hash("text\0" + text) };
@@ -59,9 +76,9 @@ public sealed class ClipboardEntry
     private static string Hash(byte[] value, string prefix)
     {
         var prefixBytes = Encoding.UTF8.GetBytes(prefix);
-        var combined = new byte[prefixBytes.Length + value.Length];
-        Buffer.BlockCopy(prefixBytes, 0, combined, 0, prefixBytes.Length);
-        Buffer.BlockCopy(value, 0, combined, prefixBytes.Length, value.Length);
-        return Convert.ToHexString(SHA256.HashData(combined));
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(prefixBytes);
+        hash.AppendData(value);
+        return Convert.ToHexString(hash.GetHashAndReset());
     }
 }

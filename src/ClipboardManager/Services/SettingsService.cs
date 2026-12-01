@@ -2,22 +2,30 @@ using System.Text.Json;
 
 namespace ClipboardManager.Services;
 
-public static class SettingsService
+public sealed class SettingsService
 {
-    public static readonly string DataDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClipboardManager");
-    private static readonly string SettingsPath = Path.Combine(DataDirectory, "settings.json");
+    internal static readonly string DefaultDirectory = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClipboardManager");
+    internal string DataDirectory { get; }
+    private readonly string settingsPath;
 
-    public static AppSettings Load()
+    internal SettingsService(string directory)
     {
-        try { return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(SettingsPath)) ?? new(); }
+        DataDirectory = directory;
+        settingsPath = Path.Combine(directory, "settings.json");
+    }
+
+    public AppSettings Load()
+    {
+        try { return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(settingsPath)) ?? new(); }
         catch { return new(); }
     }
 
-    public static void Save(AppSettings settings)
+    public void Save(AppSettings settings)
     {
         Directory.CreateDirectory(DataDirectory);
-        var temp = SettingsPath + ".tmp";
+        var temp = settingsPath + ".tmp";
         File.WriteAllText(temp, JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true }));
-        File.Move(temp, SettingsPath, true);
+        File.Move(temp, settingsPath, true);
     }
 }

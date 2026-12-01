@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Runtime.InteropServices;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -29,26 +31,37 @@ public partial class MainWindow : Window
     private static extern bool SetForegroundWindow(IntPtr hwnd);
 
     private readonly ClipboardHistory history = new();
-    private readonly HistoryStore store = new();
+    private readonly HistoryStore store;
+    private readonly SettingsService settingsStore;
     private readonly AppSettings settings;
     private readonly ClipboardWatcher watcher;
-    private readonly ObservableCollection<ClipboardEntry> texts = [];
-    private readonly ObservableCollection<ClipboardEntry> media = [];
+    private readonly ObservableCollection<ClipRow> rows = [];
     private bool allowClose;
 
-    public MainWindow()
+    public MainWindow() : this(new SettingsService(SettingsService.DefaultDirectory), monitorClipboard: true) { }
+
+    internal MainWindow(SettingsService settingsStore, bool monitorClipboard)
     {
         InitializeComponent();
-        settings = SettingsService.Load();
+        this.settingsStore = settingsStore;
+        store = new HistoryStore(settingsStore.DataDirectory);
+        settings = settingsStore.Load();
         settings.WindowLevel ??= settings.Topmost ? Services.WindowLevel.Top : Services.WindowLevel.Normal;
         Width = Math.Max(MinWidth, settings.Width);
         Height = Math.Max(MinHeight, settings.Height);
-        history.Replace(store.Load());
-        TextList.ItemsSource = texts;
-        MediaList.ItemsSource = media;
-        watcher = new ClipboardWatcher(this) { IsPaused = settings.CapturePaused };
-        watcher.Captured += entry => { history.Add(entry); Persist(); };
+        history.Replace(store.Load(), settings.HistoryLimit);
+        settings.HistoryLimit = history.Limit;
+        ((ByteImageConverter)Resources["ByteImageConverter"]).Store = store;
+        ClipList.ItemsSource = rows;
+        watcher = new ClipboardWatcher(this, monitorClipboard) { IsPaused = settings.CapturePaused };
+        watcher.Captured += Capture;
         Loaded += (_, _) => { ApplySavedPosition(); Refresh(); UpdatePause(); ApplyWindowLevel(); };
+        IsVisibleChanged += (_, _) =>
+        {
+            if (!IsLoaded) return;
+            if (!IsVisible) CloseSearch(restoreFocus: false);
+            Refresh();
+        };
         Activated += (_, _) => { if (settings.WindowLevel == Services.WindowLevel.Bottom) Dispatcher.BeginInvoke(ApplyWindowLevel); };
         SizeChanged += (_, _) => { if (IsLoaded) { if (settings.Dock != DockMode.Free) ApplyDock(); SaveState(); } };
         Closing += (_, e) => { if (!allowClose) { e.Cancel = true; Hide(); } else SaveState(); };
@@ -57,38 +70,117 @@ public partial class MainWindow : Window
 
     private void Refresh()
     {
-        texts.Clear(); foreach (var entry in history.TextEntries) texts.Add(entry);
-        media.Clear(); foreach (var entry in history.MediaEntries) media.Add(entry);
-        EmptyText.Visibility = ((TextTab.IsChecked == true ? texts.Count : media.Count) == 0) ? Visibility.Visible : Visibility.Collapsed;
+        if (!IsVisible)
+        {
+            rows.Clear();
+            return;
+        }
+        var text = TextTab.IsChecked == true;
+        var query = SearchBar.Visibility == Visibility.Visible ? SearchInput.Text : null;
+        var entries = history.Search(text, query).ToList();
+        var next = new List<ClipRow>();
+        AppendRows(next, entries.Where(entry => entry.IsPinned), text);
+        if (next.Count != 0 && entries.Any(entry => !entry.IsPinned)) next.Add(new PinDividerRow());
+        AppendRows(next, entries.Where(entry => !entry.IsPinned), text);
+
+        for (var index = 0; index < next.Count; index++)
+        {
+            if (index == rows.Count) rows.Add(next[index]);
+            else if (rows[index] != next[index]) rows[index] = next[index];
+        }
+        while (rows.Count > next.Count) rows.RemoveAt(rows.Count - 1);
+        var emptyMessage = string.IsNullOrWhiteSpace(query) ? "복사한 항목이 여기에 표시됩니다" : "이 탭에 검색 결과가 없습니다";
+        var announce = next.Count == 0 && (EmptyText.Visibility != Visibility.Visible || EmptyText.Text != emptyMessage);
+        EmptyText.Text = emptyMessage;
+        EmptyText.Visibility = next.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (announce && AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
+            UIElementAutomationPeer.CreatePeerForElement(EmptyText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 
-    private void Persist() { store.Save(history.Entries); Refresh(); }
+    private static void AppendRows(List<ClipRow> target, IEnumerable<ClipboardEntry> entries, bool text)
+    {
+        if (text) target.AddRange(entries.Select(entry => new TextClipRow(entry)));
+        else target.AddRange(entries.Chunk(2).Select(pair => new MediaClipRow(pair[0], pair.ElementAtOrDefault(1))));
+    }
+
+    private void Capture(ClipboardEntry entry)
+    {
+        if (store.ReadFailed) return;
+        if (history.PinnedCount >= history.Limit && !history.Entries.Any(item => item.Fingerprint == entry.Fingerprint))
+            return;
+        try
+        {
+            store.PrepareImage(entry);
+            if (history.Add(entry)) Persist();
+        }
+        catch (Exception ex) when (HistoryStore.IsStorageFailure(ex))
+        {
+            ShowStorageWarning();
+        }
+    }
+
+    private void Persist()
+    {
+        try { store.Save(history.Entries); }
+        catch (Exception ex) when (HistoryStore.IsStorageFailure(ex)) { ShowStorageWarning(); }
+        Refresh();
+    }
+
+    private void ShowStorageWarning()
+    {
+        StatusText.Text = "기록 저장 오류";
+        StatusText.ToolTip = "로컬 기록을 읽거나 저장하지 못했습니다.";
+    }
 
     private void Entry_Click(object sender, MouseButtonEventArgs e)
     {
+        var pressed = pendingDragId;
+        pendingDragId = null;
         if (e.OriginalSource is DependencyObject source && FindVisualParent<Button>(source) is not null) return;
-        if ((sender as FrameworkElement)?.DataContext is ClipboardEntry entry && !entry.IsMissing) watcher.Copy(entry);
+        if ((sender as FrameworkElement)?.DataContext is not ClipboardEntry entry || entry.Id != pressed) return;
+        CopyEntry(entry);
+    }
+
+    private void CopyEntry(ClipboardEntry entry)
+    {
+        if (entry.IsMissing) return;
+        try
+        {
+            if (!watcher.Copy(entry, entry.Kind == ClipboardEntryKind.Image ? store.ReadImage(entry) : null))
+            {
+                StatusText.Text = "복사 실패";
+                StatusText.ToolTip = "클립보드를 사용 중일 수 있습니다. 항목을 다시 선택하세요.";
+            }
+            else if (StatusText.Text == "복사 실패")
+            {
+                StatusText.ClearValue(ToolTipProperty);
+                UpdatePause();
+            }
+        }
+        catch (Exception ex) when (HistoryStore.IsStorageFailure(ex))
+        {
+            ShowStorageWarning();
+        }
     }
 
     private void Pin_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
         if ((sender as Button)?.Tag is not ClipboardEntry entry) return;
-        if (!history.TryTogglePin(entry.Id, out _))
-        {
-            System.Windows.MessageBox.Show(this, "고정 항목은 최대 8개까지 사용할 수 있습니다.", "Clipboard Manager", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
+        if (!history.TryTogglePin(entry.Id, out _)) return;
+        // Row equality is based on entries, so invalidate the card for the changed pin state.
+        rows.Clear();
         Persist();
     }
 
     private static T? FindVisualParent<T>(DependencyObject child) where T : DependencyObject
     {
-        var parent = VisualTreeHelper.GetParent(child);
+        DependencyObject? parent = child;
         while (parent is not null)
         {
             if (parent is T match) return match;
-            parent = VisualTreeHelper.GetParent(parent);
+            parent = parent is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(parent) : LogicalTreeHelper.GetParent(parent);
         }
         return null;
     }
@@ -100,10 +192,10 @@ public partial class MainWindow : Window
 
     private void Tab_Checked(object sender, RoutedEventArgs e)
     {
-        if (TextList is null || MediaList is null || EmptyText is null || TextTab is null || MediaTab is null) return;
-        TextList.Visibility = TextTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        MediaList.Visibility = MediaTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (ClipList is null || EmptyText is null || TextTab is null || SearchBar is null || SearchInput is null) return;
+        rows.Clear();
         Refresh();
+        FindVisualChild<ScrollViewer>(ClipList)?.ScrollToHome();
     }
 
     private void LongTextToolTip_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
@@ -133,15 +225,16 @@ public partial class MainWindow : Window
         watcher.IsPaused = !watcher.IsPaused;
         settings.CapturePaused = watcher.IsPaused;
         UpdatePause();
-        SettingsService.Save(settings);
+        SaveSettings();
     }
 
     private void UpdatePause()
     {
-        StatusText.Text = watcher.IsPaused ? "클립보드 감시 일시정지" : "클립보드 감시 중";
+        StatusText.Text = watcher.IsPaused ? "감시 일시정지" : "클립보드 감시 중";
         StatusDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(watcher.IsPaused ? "#E4B363" : "#8ED081"));
         PauseGlyph.Data = Geometry.Parse(watcher.IsPaused ? "M3,2 L15,9 L3,16 Z" : "M3,2 H7 V16 H3 Z M11,2 H15 V16 H11 Z");
         PauseButton.ToolTip = watcher.IsPaused ? "클립보드 감시 재개" : "클립보드 감시 일시정지";
+        if (store.ReadFailed) ShowStorageWarning();
     }
 
     private void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
@@ -183,6 +276,14 @@ public partial class MainWindow : Window
         Add(menu, "일반", () => SetWindowLevel(Services.WindowLevel.Normal), settings.WindowLevel == Services.WindowLevel.Normal);
         Add(menu, "항상 아래", () => SetWindowLevel(Services.WindowLevel.Bottom), settings.WindowLevel == Services.WindowLevel.Bottom);
         Add(menu, "Windows 시작 시 실행", ToggleStartup, settings.StartWithWindows);
+        var limits = new MenuItem { Header = $"전체 기록 한도 ({history.Limit}개)" };
+        foreach (var limit in ClipboardHistory.SupportedLimits)
+        {
+            var option = new MenuItem { Header = $"{limit}개", IsCheckable = true, IsChecked = limit == history.Limit };
+            option.Click += (_, _) => ChangeHistoryLimit(limit);
+            limits.Items.Add(option);
+        }
+        menu.Items.Add(limits);
         Add(menu, "현재 탭 기록 삭제", () => { history.ClearCategory(TextTab.IsChecked == true); Persist(); });
         Add(menu, "전체 기록 삭제", ClearAll);
         menu.PlacementTarget = sender as Button;
@@ -201,7 +302,7 @@ public partial class MainWindow : Window
         settings.WindowLevel = level;
         settings.Topmost = level == Services.WindowLevel.Top;
         ApplyWindowLevel();
-        SettingsService.Save(settings);
+        SaveSettings();
     }
 
     private void ApplyWindowLevel()
@@ -228,7 +329,38 @@ public partial class MainWindow : Window
         }
     }
 
-    public void ClearAll() { history.Clear(); store.Delete(); Refresh(); }
+    private void ChangeHistoryLimit(int limit)
+    {
+        if (history.Limit == limit) return;
+        if (history.PinnedCount > limit)
+        {
+            System.Windows.MessageBox.Show(this, $"고정된 항목이 {history.PinnedCount}개입니다. 일부 고정을 해제한 후 한도를 변경하세요.",
+                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (history.Entries.Count > limit && System.Windows.MessageBox.Show(this,
+            $"고정되지 않은 오래된 항목 {history.Entries.Count - limit}개를 삭제하고 한도를 변경할까요?",
+            Title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
+
+        if (!history.TrySetLimit(limit)) return;
+        settings.HistoryLimit = history.Limit;
+        SaveSettings();
+        Persist();
+    }
+
+    public void ClearAll()
+    {
+        try
+        {
+            store.Delete();
+            history.Clear();
+            StatusText.ClearValue(ToolTipProperty);
+            UpdatePause();
+            Refresh();
+        }
+        catch (Exception ex) when (HistoryStore.IsStorageFailure(ex)) { ShowStorageWarning(); }
+    }
 
     private void ToggleStartup()
     {
@@ -236,7 +368,7 @@ public partial class MainWindow : Window
         using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
         if (settings.StartWithWindows) key?.SetValue("ClipboardManager", $"\"{Environment.ProcessPath}\"");
         else key?.DeleteValue("ClipboardManager", false);
-        SettingsService.Save(settings);
+        SaveSettings();
     }
 
     private Forms.Screen Selected() => Forms.Screen.AllScreens.FirstOrDefault(x => x.DeviceName == settings.MonitorDevice) ?? Forms.Screen.PrimaryScreen ?? Forms.Screen.AllScreens[0];
@@ -244,7 +376,7 @@ public partial class MainWindow : Window
     private void ApplySavedPosition()
     {
         if (settings.Dock != DockMode.Free) { ApplyDock(); return; }
-        if (!double.IsNaN(settings.Left) && !double.IsNaN(settings.Top)) { Left = settings.Left; Top = settings.Top; }
+        if (settings.Left is double left && settings.Top is double top) { Left = left; Top = top; }
         EnsureVisible();
     }
 
@@ -271,7 +403,13 @@ public partial class MainWindow : Window
     private void SaveState()
     {
         settings.Width = Width; settings.Height = Height; settings.Left = Left; settings.Top = Top;
-        SettingsService.Save(settings);
+        SaveSettings();
+    }
+
+    private void SaveSettings()
+    {
+        try { settingsStore.Save(settings); }
+        catch (Exception ex) when (HistoryStore.IsStorageFailure(ex)) { ShowStorageWarning(); }
     }
 
     public void RestoreFromTray() { Show(); WindowState = WindowState.Normal; Activate(); ApplyWindowLevel(); }
