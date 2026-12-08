@@ -1,6 +1,6 @@
 # Repository operating instructions
 
-This repository uses Repository Operating Standard v2.18.0.
+This repository uses Repository Operating Standard v2.21.0.
 
 ## Repository-first cold start
 
@@ -27,7 +27,8 @@ Same-class conflict is `SOT_CONFLICT`; local-only state is `LOCAL_UNPUBLISHED` o
 - The exact bootstrap declaration `UNVERIFIED` is a `PRE_ADOPTION` sentinel, not a ROS version. It never establishes version compatibility; adoption requires the actual trusted source declaration plus repository-bound bootstrap/manifest evidence and a deterministic structured authority snapshot whose digest is recomputed by the owner planner, plus fresh authorization.
 - Version migration requires the trusted actual bootstrap `sourceVersion` to match the planner `fromVersion` and structured audit evidence before migration readiness.
 - Keep tracked text valid UTF-8 and changes reviewable.
-- Run the declared repository-native verification command `dotnet run --project tests/ClipboardManager.Tests/ClipboardManager.Tests.csproj -c Release` when it applies before reporting completion.
+- Run `node .sot/ros-sot-verify.mjs` for ROS SoT changes.
+- Run the product verification command `dotnet run --project tests/ClipboardManager.Tests/ClipboardManager.Tests.csproj -c Release` when it applies before reporting completion.
 - Do not claim verification that was not actually executed.
 - Do not commit, push, merge, delete branches, resolve review threads, manually run hosted Actions, perform private reads, or mutate external services without current authorization.
 - Creating or modifying a workflow, or any commit/push known to trigger GitHub Actions automatically, counts as hosted Actions usage and requires fresh explicit authorization before the trigger-causing mutation. General implementation authorization does not imply approval to consume hosted Actions minutes or budget.
@@ -35,12 +36,12 @@ Same-class conflict is `SOT_CONFLICT`; local-only state is `LOCAL_UNPUBLISHED` o
 
 ## Managed ROS update channel
 
-- Managed ROS updates are opt-in and are disabled by default in the manifest.
-- Only the exact current trusted manifest value `managed_update.mode: "pull_request"`, bound to the exact canonical head and manifest digest, may provide standing authorization for the managed-update coordinator to create a bounded ROS update branch, commit ROS-scoped migration changes allowed by a clean repository-bound audit, push the exact verified branch, and open a human-merge-only upgrade PR.
-- Managed-update opt-in never authorizes PR merge, branch deletion, fallback movement, provider/ruleset mutation, credentials, unrelated product/runtime mutation, source writeback, or external-service mutation.
+- Managed ROS updates are opt-in through the trusted manifest.
+- Only the exact current trusted manifest value `managed_update.mode: "pull_request"`, bound to the exact canonical head and manifest digest, may provide standing authorization for the managed-update coordinator to create a bounded ROS update branch, commit ROS-scoped migration changes allowed by a clean repository-bound audit, push the exact verified branch, and open an upgrade PR.
+- Managed-update opt-in never authorizes branch deletion, fallback movement, provider/ruleset mutation, credentials, unrelated product/runtime mutation, source writeback, or external-service mutation.
 - Managed-update opt-in never authorizes hosted GitHub Actions consumption. If the push or PR is known to trigger hosted Actions, or that fact cannot be established, stop until separate current authorization exists.
 - A managed update requires a declared non-mutating repository-native verification command. Verification failure or inability to run blocks publication.
-- Merge remains separately authorized against an exact reviewed PR head.
+- Only an already merged trusted manifest with both opt-ins can authorize a qualifying routine automatic update under [ADR-0022](https://github.com/lcm1226/repository-operating-standard/blob/3d07450ac07d4c55fcd4b7bd6d9afa11b81e6de5/docs/decisions/ADR-0022-ROUTINE-UPDATE-AUTOMERGE.md). Adoption, consent changes, and other merges require separate exact-head authorization.
 
 ## Current-fact and projection convergence
 
@@ -53,8 +54,10 @@ Same-class conflict is `SOT_CONFLICT`; local-only state is `LOCAL_UNPUBLISHED` o
 
 ## State-transition convergence
 
+Record the expected post-merge state in CURRENT_STATE in the same PR. Keep Status, Blockers, Next, and References as its four sections, and record completed changes in adjacent HISTORY.md as needed.
+
 - The coordinator that causes a semantic state transition owns immediate CURRENT_STATE convergence at the same natural boundary when that bounded reconciliation is authorized.
-- Authorization to merge an exact reviewed head includes exactly one bounded post-merge CURRENT_STATE reconciliation solely for semantic wording made stale by that merge, unless the user explicitly excludes post-merge docs mutation or a stronger repository-specific boundary requires separate authorization.
+- Authorization to merge an exact reviewed head includes exactly one bounded post-merge CURRENT_STATE correction only when the actual outcome differs from the merged PR wording and a stronger boundary does not require separate authorization.
 - After merge, re-read live GitHub READ-ONLY. Do not report the merge transaction complete until the semantic outcome is NO_STATE_CHANGE, STATE_CONVERGED, STATE_DRIFT_REPORTED, or RECONCILIATION_BLOCKED.
 - If reconciliation is excluded or unavailable and CURRENT_STATE becomes stale, report STATE_DRIFT in the same merge report and block dependent mutation. If SOT_CONFLICT, STATE_DRIFT_UNRESOLVED, or an equivalent fail-closed blocker prevents reconciliation, report that blocker and block dependent mutation.
 - This merge authorization does not authorize unrelated docs cleanup, ROADMAP/architecture changes, review-thread mutation, branch deletion, manual Actions, private/provider reads, source writeback, or acceptance promotion.

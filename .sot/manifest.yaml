@@ -1,10 +1,10 @@
 schema_version: 1
-standard_version: "2.18.0"
+standard_version: "2.21.0"
 repository:
   full_name: "lcm1226/Clipboard-Manager"
 
 versioning:
-  current: "2.18.0"
+  current: "2.21.0"
   silent_upgrade: false
   migration_requires_repository_audit: true
   migration_requires_fresh_authorization: true
@@ -14,9 +14,9 @@ versioning:
 
 managed_update:
   schema_version: 1
-  mode: "disabled"
+  mode: "pull_request"
   owner_repository: "lcm1226/repository-operating-standard"
-  merge_policy: "human_only"
+  merge_policy: "automatic_routine_updates"
   requires_repository_audit: true
   requires_exact_head_binding: true
   requires_manifest_digest_binding: true
@@ -81,7 +81,7 @@ policies:
   parallel_canonical_writer_preflight: true
   candidate_readiness_requires_terminal_convergence: true
   historical_snapshots_excluded_from_current_equality: true
-  merge_reconciliation_default: "include_exactly_one_merge_caused_bounded_current_state_reconciliation_unless_explicitly_excluded_or_stronger_boundary"
+  merge_reconciliation_default: "same_pull_request"
   merge_transaction_completion_requires_semantic_terminal_outcome: true
   merge_unrelated_mutation_authorized_by_default: false
   implementation_integration_is_operator_acceptance: false
