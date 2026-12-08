@@ -1,12 +1,13 @@
 schema_version: 1
 status: "active"
-scope: "repository-native"
+scope: "ros-sot-documents"
 
 canonical_entrypoint:
-  command: "dotnet run --project tests/ClipboardManager.Tests/ClipboardManager.Tests.csproj -c Release"
+  command: "node .sot/ros-sot-verify.mjs"
   working_directory: "repository_root"
-  required_runtime: "Windows and .NET 8 SDK or compatible later SDK"
+  required_runtime: "node>=20"
   mutates_repository: false
 
 notes:
-  - "Declaration alone is not execution evidence or a PASS result."
+  - "The offline entrypoint checks ROS authority files and version consistency."
+  - "For Windows product changes, use the .NET test command in AGENTS.md."
