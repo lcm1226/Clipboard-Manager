@@ -1,10 +1,10 @@
 schema_version: 1
-standard_version: "2.21.0"
+standard_version: "2.22.0"
 repository:
   full_name: "lcm1226/Clipboard-Manager"
 
 versioning:
-  current: "2.21.0"
+  current: "2.22.0"
   silent_upgrade: false
   migration_requires_repository_audit: true
   migration_requires_fresh_authorization: true

@@ -64,3 +64,11 @@ Record the expected post-merge state in CURRENT_STATE in the same PR. Keep Statu
 - Keep live GitHub exact mechanics out of CURRENT_STATE as a second authority.
 - Implementation merged/integrated state is distinct from operator/runtime acceptance; do not promote one into the other without evidence.
 - A hosted workflow failure before a runner/job/test begins is HOSTED_WORKFLOW_PRE_RUNNER_FAILURE; it is neither repository test failure nor a PASS.
+
+## Public exposure review
+
+- Before first public exposure, confirm owner intent and inspect the refs/history, commit metadata and applicable PR/issue/attachment, wiki/Pages, Actions, release/package and LFS/submodule surfaces that will become public. Review secrets, personal/user data, private operational information and distribution rights. Current-tree scanning alone is insufficient.
+- For an already-public destination, review the new diff/objects and changed public text/assets before their first public write. Reuse unchanged evidence; expand only for newly exposed content or materially invalidated evidence.
+- For release assets, bind the exact source and build evidence to artifact name/size/digest, included runtime/dependencies/rights and exercised tests. After authorized publication, confirm public identity and anonymous download of the approved bytes. Report pending checks honestly; record signing/attestation status without assuming they are universally required.
+- Keep redacted coverage/findings in existing approved evidence outside the exposed history; publish only a safe summary. Required unknowns, critical findings, stale bindings or missing authorization hold the affected publication. Record justified N/A and intentional public content explicitly.
+- Recheck moving inputs and current authorization before the effect. A continuity verifier or scanner result is not complete exposure assurance or permission to publish. Known exposed credentials need authorized containment; no automatic history rewrite, deletion, visibility/security change or secret rotation.
