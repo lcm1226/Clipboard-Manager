@@ -4,9 +4,9 @@
 
 ## Windows x64 다운로드
 
-**[GitHub Releases에서 Windows x64 다운로드 찾기](https://github.com/lcm1226/Clipboard-Manager/releases)**
+**[Clipboard Manager 다운로드 · Windows x64 EXE](https://github.com/lcm1226/Clipboard-Manager/releases/latest/download/ClipboardManager.exe)**
 
-릴리스의 **Assets**에서 `ClipboardManager.exe`를 받아 실행하세요. `Source code (zip)`은 실행 파일이 아닌 개발용 소스입니다. EXE에는 .NET 런타임이 포함되어 있어 따로 설치할 필요가 없습니다.
+받은 `ClipboardManager.exe`를 실행하세요. .NET 런타임이 포함되어 있어 따로 설치할 필요가 없습니다. [릴리스 목록 및 SHA-256 확인](https://github.com/lcm1226/Clipboard-Manager/releases)에서 변경 사항과 런타임 고지문을 볼 수 있습니다.
 
 - Windows x64에서 실행합니다. 버전·에디션별 지원 범위는 [Microsoft의 .NET 10 Windows 지원 표](https://learn.microsoft.com/en-us/dotnet/core/install/windows#supported-versions)를 확인하세요.
 - 공개 빌드는 코드 서명되지 않습니다. Windows에서 경고하거나 실행을 차단할 수 있습니다. [Microsoft의 SmartScreen 안내](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)를 참고하세요. 게시된 SHA-256은 다운로드 파일이 배포본과 일치하는지 확인하는 값이며, 디지털 서명을 대신하지 않습니다.

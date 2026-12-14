@@ -5,7 +5,8 @@
 - The repository uses ROS 2.21.0 with managed ROS pull requests and qualifying routine automatic updates.
 - The Windows app supports configurable 1–4 column layouts per tab and width-aware clip previews. The native suite and isolated WPF fixture exercise the implementation.
 - Multi-column layouts highlight individual cards rather than entire rows. Text cards place the first preview line beside the pin and delete controls when there is enough space; the second line can use the full card width.
-- The app and verification projects target .NET 10. Distribution uses a self-contained Windows x64 executable with third-party notices and a SHA-256 digest.
+- The app and verification projects target .NET 10.
+- The initial public release distributes the self-contained, unsigned Windows x64 executable, redistribution notices, and SHA-256 checksums. The README links directly to the latest executable.
 
 ## Blockers
 
