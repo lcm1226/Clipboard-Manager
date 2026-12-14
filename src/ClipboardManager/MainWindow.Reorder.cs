@@ -35,6 +35,7 @@ public partial class MainWindow
             e.OriginalSource is DependencyObject source && FindVisualParent<Button>(source) is not null)
             return;
 
+        if (IsActive) card.Focus();
         pendingDragId = entry.Id;
         dragOrigin = e.GetPosition(card);
     }

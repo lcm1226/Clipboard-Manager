@@ -11,6 +11,8 @@ using ClipboardManager.Core;
 using ClipboardManager.Services;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
+using ContextMenu = System.Windows.Controls.ContextMenu;
+using MenuItem = System.Windows.Controls.MenuItem;
 
 namespace ClipboardManager;
 

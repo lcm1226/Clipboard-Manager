@@ -226,13 +226,18 @@ internal static class Program
             window.UpdateLayout();
             Require(list.Items.OfType<MediaClipRow>().Any(row => row.Entries.Length == count && row.Columns == count)
                 && list.Items.OfType<PinDividerRow>().Count() == 1, $"media {count} columns keep the pin divider");
+            if (count > 1) CheckRowChrome(list, count, text: false);
         }
         Capture(window, Path.Combine(root, "04-media-columns.png"));
         ((RadioButton)window.FindName("TextTab")).IsChecked = true;
+        window.SetColumns(text: true, 2);
+        WaitForRender();
+        Capture(window, Path.Combine(root, "06-text-first-line.png"));
         window.SetColumns(text: true, 4);
         WaitForRender();
         Require(list.Items.OfType<TextClipRow>().Any(row => row is { Columns: 4 } && row.Entries.Length == 4),
             "text supports four columns");
+        CheckRowChrome(list, 4, text: true);
         Capture(window, Path.Combine(root, "05-text-columns.png"));
         var settings = new SettingsService(root).Load();
         Require(settings.TextColumns == 4 && settings.MediaColumns == 4, "both column counts persist");
@@ -248,6 +253,49 @@ internal static class Program
             && preview.DesiredSize.Height <= 32, "width-limited preview ends with one space and three dots");
         preview.Measure(new Size(500, double.PositiveInfinity));
         Require(((TextBlock)preview.Child).Text == preview.Preview, "wide preview restores the original text");
+
+        var shared = new ClipTextPreview
+        {
+            Preview = "짧은 첫 줄\n둘째 줄은 더 넓게 ...",
+            FirstLineInset = 31,
+            NarrowCardTopInset = 18,
+            Child = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12 }
+        };
+        shared.Measure(new Size(120, double.PositiveInfinity));
+        shared.Arrange(new Rect(0, 0, 120, shared.DesiredSize.Height));
+        Require(((TextBlock)shared.Child).Text == "짧은 첫 줄" + Environment.NewLine + "둘째 줄은 더 넓게 ..." &&
+            VisualTreeHelper.GetOffset(shared.Child).Y == 0, "text shares the action row and keeps its second line");
+        shared.Measure(new Size(34, double.PositiveInfinity));
+        shared.Arrange(new Rect(0, 0, 34, shared.DesiredSize.Height));
+        Require(VisualTreeHelper.GetOffset(shared.Child).Y == 18, "very narrow cards keep text below the controls");
+    }
+
+    private static void CheckRowChrome(ListBox list, int columns, bool text)
+    {
+        var item = list.Items.Cast<object>().First(row => text
+            ? row is TextClipRow textRow && textRow.Entries.Length == columns
+            : row is MediaClipRow mediaRow && mediaRow.Entries.Length == columns);
+        list.ScrollIntoView(item);
+        list.UpdateLayout();
+        if (list.ItemContainerGenerator.ContainerFromItem(item) is not ListBoxItem row)
+            throw new InvalidOperationException("Expected a realized multi-card row.");
+        var before = Pixels();
+        row.IsSelected = true;
+        list.UpdateLayout();
+        var after = Pixels();
+        row.IsSelected = false;
+        Require(!row.Focusable && before.SequenceEqual(after), $"{(text ? "text" : "media")} {columns} columns do not highlight the whole row");
+
+        byte[] Pixels()
+        {
+            var width = (int)Math.Ceiling(row.ActualWidth);
+            var height = (int)Math.Ceiling(row.ActualHeight);
+            var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(row);
+            var pixels = new byte[width * height * 4];
+            bitmap.CopyPixels(pixels, width * 4, 0);
+            return pixels;
+        }
     }
 
     private static void CheckClipboardReads(string root)

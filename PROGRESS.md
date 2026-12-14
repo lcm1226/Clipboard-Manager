@@ -124,3 +124,17 @@
 - Added independently stored 1–4 column options for text and media while preserving the existing 1/2 defaults and full-row pin divider. Drag direction and keyboard navigation follow the configured grid.
 - Card previews fit the actual WPF layout width and append one space plus three dots where clipped. Source clipboard content and full-text search stay intact.
 - All 27 core checks passed. Isolated WPF checks verified minimum-width four-column cards, settings persistence, and preview expansion on resize. The self-contained Windows x64 build launched successfully from the Desktop; Windows startup registration was verified separately from a reboot.
+
+## 2026-12-01 Clip spacing
+- Reduced vertical card gaps by 2 DIPs, widened horizontal gaps by 3 DIPs, and reduced the leading inset. Confirmed the minimum-width four-column layout with the isolated WPF render.
+
+## 2026-12-01 Per-card focus
+- Made row containers visually neutral and moved pointer emphasis to each card while preserving per-card keyboard focus. Isolated WPF pixel comparisons confirmed row selection does not repaint multi-card rows.
+
+## 2026-12-01 Text card first line
+- Let the first text line share the control row with a 3 DIP clearance before the pin, and let the second line use the card width. Shifted the text-card pin glyph right 2 DIPs and the delete control up 3 DIPs. Very narrow cards keep the text below the controls.
+- Passed core checks and inspected the isolated two-column render. WPF checks covered both the shared row and the narrow-width fallback.
+
+## 2026-12-14 Windows release integration
+- Incorporated the Windows x64 .NET 10 migration into the latest card layout without replacing the installed application or changing its data schema.
+- Added a Releases entry point and documented runtime inclusion, unsigned builds, local data storage, and download verification.
