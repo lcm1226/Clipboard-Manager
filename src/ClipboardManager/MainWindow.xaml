@@ -53,7 +53,7 @@
    <Button Grid.Column="1" MinWidth="30" MinHeight="28" Margin="4,0,0,0" Content="×"
            Click="CloseSearch_Click" ToolTip="검색 닫기 (Esc)" AutomationProperties.Name="검색 닫기"/>
   </Grid>
-  <Grid Grid.Row="2" Margin="10,4">
+  <Grid Grid.Row="2" Margin="1,4,10,4">
    <ListBox x:Name="ClipList" Background="Transparent" BorderThickness="0"
             AutomationProperties.Name="클립보드 기록" IsTextSearchEnabled="False" AllowDrop="True" PreviewDragOver="List_PreviewDragOver"
             ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True"
@@ -62,17 +62,37 @@
     <ListBox.ItemContainerStyle>
      <Style TargetType="ListBoxItem">
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+       <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+         <Border Padding="{TemplateBinding Padding}" BorderThickness="{TemplateBinding BorderThickness}"
+                 BorderBrush="Transparent" Background="Transparent">
+          <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+         </Border>
+        </ControlTemplate>
+       </Setter.Value>
+      </Setter>
       <Style.Triggers>
        <DataTrigger Binding="{Binding IsDivider}" Value="True">
-        <Setter Property="Focusable" Value="False"/>
         <Setter Property="IsHitTestVisible" Value="False"/>
        </DataTrigger>
       </Style.Triggers>
      </Style>
     </ListBox.ItemContainerStyle>
     <ListBox.Resources>
+     <Style x:Key="CardHoverOutline" TargetType="Border">
+      <Setter Property="IsHitTestVisible" Value="False"/>
+      <Setter Property="BorderThickness" Value="2"/>
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border}}" Value="True">
+        <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/>
+       </DataTrigger>
+      </Style.Triggers>
+     </Style>
      <DataTemplate x:Key="TextCard">
-      <Border Background="{StaticResource NoteBrush}" Margin="1,3"
+      <Border Background="{StaticResource NoteBrush}" Margin="2.5,2"
               MinHeight="42" Cursor="Hand" AllowDrop="True"
               Focusable="True" FocusVisualStyle="{StaticResource CardFocus}" AutomationProperties.Name="{Binding PreviewText}"
               PreviewKeyDown="Card_PreviewKeyDown" MouseRightButtonUp="Entry_Menu" PreviewMouseLeftButtonDown="Entry_DragStart" PreviewMouseMove="Entry_DragMove" MouseLeftButtonUp="Entry_Click"
@@ -86,42 +106,34 @@
          </Border>
         </ToolTip>
        </Border.ToolTip>
+       <Grid>
        <Grid Margin="3,2">
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-        <local:ClipTextPreview Preview="{Binding PreviewText}">
-         <local:ClipTextPreview.Style>
-          <Style TargetType="{x:Type local:ClipTextPreview}">
-           <Setter Property="Grid.Row" Value="1"/>
-           <Style.Triggers>
-            <DataTrigger Binding="{Binding DataContext.Columns, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="1">
-             <Setter Property="Grid.Row" Value="0"/>
-             <Setter Property="Grid.RowSpan" Value="2"/>
-             <Setter Property="Margin" Value="3,2,34,2"/>
-            </DataTrigger>
-           </Style.Triggers>
-          </Style>
-         </local:ClipTextPreview.Style>
-         <TextBlock Foreground="#202020" TextWrapping="Wrap"/>
+        <local:ClipTextPreview Preview="{Binding PreviewText}" FirstLineInset="31" NarrowCardTopInset="18"
+                               Margin="3,0,0,0" VerticalAlignment="Top">
+         <TextBlock Foreground="#202020" TextWrapping="Wrap" LineHeight="18" LineStackingStrategy="BlockLineHeight"/>
         </local:ClipTextPreview>
-        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
         <Button VerticalAlignment="Top" Style="{StaticResource PinButton}" Width="16" Height="18"
                 Tag="{Binding}" Click="Pin_Click" ToolTip="상단 고정/해제" AutomationProperties.Name="상단 고정/해제">
-         <Viewbox Width="12" Height="12"><Canvas Width="16" Height="16"><Path Data="M10,1 L15,6 L12,8 L12.5,10.5 L10,13 L7.5,10.5 L2,16 L6,9.5 L3.5,7 L6,4.5 L8.5,5 Z" Stroke="#111111" StrokeThickness="1.7" StrokeLineJoin="Round" Fill="Transparent"/></Canvas></Viewbox>
+         <Viewbox Width="12" Height="12" RenderTransform="1,0,0,1,2,0"><Canvas Width="16" Height="16"><Path Data="M10,1 L15,6 L12,8 L12.5,10.5 L10,13 L7.5,10.5 L2,16 L6,9.5 L3.5,7 L6,4.5 L8.5,5 Z" Stroke="#111111" StrokeThickness="1.7" StrokeLineJoin="Round" Fill="Transparent"/></Canvas></Viewbox>
         </Button>
         <Button Content="×" Tag="{Binding}" Width="16" Height="18" HorizontalAlignment="Right" VerticalAlignment="Top"
-                Background="Transparent" BorderThickness="0" FontSize="16" Padding="2,0"
+                Background="Transparent" BorderThickness="0" FontSize="16" Padding="2,0" RenderTransform="1,0,0,1,0,-3"
                 Click="Delete_Click" ToolTip="이 항목 삭제" AutomationProperties.Name="이 항목 삭제"/>
         </StackPanel>
+       </Grid>
+        <Border Style="{StaticResource CardHoverOutline}"/>
        </Grid>
       </Border>
      </DataTemplate>
      <DataTemplate x:Key="MediaCard">
-      <Border MaxWidth="88" Margin="2,4" Background="Transparent" Cursor="Hand" AllowDrop="True"
+      <Border MaxWidth="85" Margin="3.5,3" Background="Transparent" Cursor="Hand" AllowDrop="True"
               ToolTip="{Binding DisplayText}" Focusable="True" FocusVisualStyle="{StaticResource CardFocus}" AutomationProperties.Name="{Binding DisplayText}"
               PreviewKeyDown="Card_PreviewKeyDown" MouseRightButtonUp="Entry_Menu" PreviewMouseLeftButtonDown="Entry_DragStart" PreviewMouseMove="Entry_DragMove"
               MouseLeftButtonUp="Entry_Click" DragOver="Entry_DragOver" DragLeave="Entry_DragLeave" Drop="Entry_Drop">
+       <Grid>
        <StackPanel>
-        <Border MaxWidth="84" Height="72" Background="{StaticResource NoteBrush}">
+        <Border MaxWidth="81" Height="72" Background="{StaticResource NoteBrush}">
          <Grid>
           <Image Source="{Binding Converter={StaticResource ByteImageConverter}}" Stretch="Uniform" Margin="8"/>
           <TextBlock Text="▱" FontSize="32" Foreground="#111" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -142,6 +154,8 @@
         <TextBlock Text="원본 없음" Foreground="#FFB3B3" FontSize="9" TextAlignment="Center"
                    Visibility="{Binding IsMissing, Converter={StaticResource BoolVisibilityConverter}}"/>
        </StackPanel>
+        <Border Style="{StaticResource CardHoverOutline}"/>
+       </Grid>
       </Border>
      </DataTemplate>
      <DataTemplate DataType="{x:Type local:TextClipRow}">

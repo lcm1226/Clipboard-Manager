@@ -22,28 +22,88 @@ public sealed class ClipTextPreview : Decorator
     }
 
     public int MaxLines { get; set; } = 2;
+    public double FirstLineInset { get; set; }
+    public double NarrowCardTopInset { get; set; }
+    private double topInset;
 
     protected override Size MeasureOverride(Size constraint)
     {
-        if (Child is TextBlock text)
+        topInset = 0;
+        if (Child is not TextBlock text) return base.MeasureOverride(constraint);
+
+        var value = Preview ?? string.Empty;
+        var width = constraint.Width;
+        string display;
+        if (FirstLineInset > 0 && double.IsFinite(width) && value.Length > 0)
         {
-            var display = Fit(text, Preview ?? string.Empty, constraint.Width, MaxLines);
-            if (text.Text != display) text.Text = display;
+            display = FitAroundControls(text, value, width, width - FirstLineInset) ?? Fit(text, value, width, MaxLines);
         }
-        return base.MeasureOverride(constraint);
+        else display = Fit(text, value, width, MaxLines);
+
+        if (text.Text != display) text.Text = display;
+        text.Measure(new Size(width, Math.Max(0, constraint.Height - topInset)));
+        return new Size(text.DesiredSize.Width, text.DesiredSize.Height + topInset);
+    }
+
+    protected override Size ArrangeOverride(Size arrangeSize)
+    {
+        Child?.Arrange(new Rect(0, topInset, arrangeSize.Width, Math.Max(0, arrangeSize.Height - topInset)));
+        return arrangeSize;
+    }
+
+    private string? FitAroundControls(TextBlock text, string value, double width, double firstWidth)
+    {
+        if (firstWidth > 0 && !value.Contains('\n') && Format(text, value).WidthIncludingTrailingWhitespace <= firstWidth)
+            return value;
+
+        var hasSuffix = value.EndsWith(Suffix, StringComparison.Ordinal);
+        var source = hasSuffix ? value[..^Suffix.Length] : value;
+        var lineEnd = source.IndexOf('\n');
+        if (lineEnd < 0) lineEnd = source.Length;
+        var leadingLine = source[..lineEnd].TrimEnd();
+        var starts = StringInfo.ParseCombiningCharacters(leadingLine);
+        var low = 0;
+        var high = starts.Length;
+        while (low < high)
+        {
+            var count = (low + high + 1) / 2;
+            var end = count == starts.Length ? leadingLine.Length : starts[count];
+            if (firstWidth > 0 && Format(text, leadingLine[..end]).WidthIncludingTrailingWhitespace <= firstWidth)
+                low = count;
+            else
+                high = count - 1;
+        }
+        if (low == 0)
+        {
+            topInset = NarrowCardTopInset;
+            return null;
+        }
+
+        var length = low == starts.Length ? leadingLine.Length : starts[low];
+        var first = leadingLine[..length].TrimEnd();
+        var restAt = low == starts.Length ? lineEnd : length;
+        var rest = source[restAt..].TrimStart();
+        if (rest.Length == 0) return hasSuffix ? Fit(text, value, firstWidth, 1) : first;
+        if (hasSuffix) rest += Suffix;
+        return first + Environment.NewLine + Fit(text, rest, width, 1);
+    }
+
+    private static FormattedText Format(TextBlock text, string value)
+    {
+        var typeface = new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch);
+        return new FormattedText(value, CultureInfo.CurrentCulture, text.FlowDirection,
+            typeface, text.FontSize, text.Foreground, VisualTreeHelper.GetDpi(text).PixelsPerDip);
     }
 
     private static string Fit(TextBlock text, string value, double width, int maxLines)
     {
         if (value.Length == 0 || width <= 0 || double.IsPositiveInfinity(width)) return value;
-        var typeface = new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch);
-        var dpi = VisualTreeHelper.GetDpi(text).PixelsPerDip;
         var budget = text.FontFamily.LineSpacing * text.FontSize * maxLines + 0.5;
 
         bool Fits(string candidate)
         {
-            var formatted = new FormattedText(candidate, CultureInfo.CurrentCulture, text.FlowDirection,
-                typeface, text.FontSize, text.Foreground, dpi) { MaxTextWidth = width };
+            var formatted = Format(text, candidate);
+            formatted.MaxTextWidth = width;
             return formatted.Height <= budget && formatted.Width <= width + 0.5;
         }
 

@@ -1,6 +1,16 @@
 # Clipboard Manager
 
-Windows 10/11용 클립보드 기록 앱입니다. 텍스트와 이미지·파일은 탭으로 나뉘며, 두 탭을 합친 보관 한도는 설정에서 20, 30, 50, 100개 중 선택할 수 있습니다. 기록과 이미지 파일은 현재 Windows 사용자 전용 DPAPI로 암호화해 로컬에 저장합니다.
+방금 복사한 내용을 다시 찾고, 자주 쓰는 항목을 화면 가장자리에 고정해 두는 Windows용 클립보드 기록 앱입니다.
+
+## Windows x64 다운로드
+
+**[GitHub Releases에서 Windows x64 다운로드 찾기](https://github.com/lcm1226/Clipboard-Manager/releases)**
+
+릴리스의 **Assets**에서 `ClipboardManager.exe`를 받아 실행하세요. `Source code (zip)`은 실행 파일이 아닌 개발용 소스입니다. EXE에는 .NET 런타임이 포함되어 있어 따로 설치할 필요가 없습니다.
+
+- Windows x64에서 실행합니다. 버전·에디션별 지원 범위는 [Microsoft의 .NET 10 Windows 지원 표](https://learn.microsoft.com/en-us/dotnet/core/install/windows#supported-versions)를 확인하세요.
+- 공개 빌드는 코드 서명되지 않습니다. Windows에서 경고하거나 실행을 차단할 수 있습니다. [Microsoft의 SmartScreen 안내](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)를 참고하세요. 게시된 SHA-256은 다운로드 파일이 배포본과 일치하는지 확인하는 값이며, 디지털 서명을 대신하지 않습니다.
+- 기록은 앱 밖으로 전송하지 않습니다. 기록과 이미지 데이터는 현재 Windows 사용자의 DPAPI로 암호화하며, 설정과 함께 `%LocalAppData%\ClipboardManager`에 저장됩니다. Windows 시작 시 실행은 선택 사항입니다.
 
 ## 주요 기능
 
@@ -22,8 +32,8 @@ Windows 10/11용 클립보드 기록 앱입니다. 텍스트와 이미지·파�
 
 ## 개발 환경
 
-- Windows 10/11 x64
-- .NET 8 SDK
+- Windows x64 (위 Microsoft 지원 표 참조)
+- [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 
 ## 저장소 받기
 

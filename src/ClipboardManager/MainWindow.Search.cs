@@ -4,6 +4,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using ClipboardManager.Core;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
+using ContextMenu = System.Windows.Controls.ContextMenu;
+using MenuItem = System.Windows.Controls.MenuItem;
 
 namespace ClipboardManager;
 

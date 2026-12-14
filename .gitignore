@@ -15,8 +15,19 @@ artifacts/
 
 # User-specific runtime data
 settings.runtime.json
+settings.json
 history.dat
+images/
+*.thumb.dat
 *.tmp
+
+# Local secret material
+.env
+.env.local
+.env.*.local
+*.pfx
+*.p12
+*.key
 
 # IDE and operating-system files
 .vs/
