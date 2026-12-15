@@ -2,7 +2,7 @@
 
 ## Status
 
-- The repository uses ROS 2.21.0 with managed ROS pull requests and qualifying routine automatic updates.
+- ROS version and managed-update consent follow [bootstrap](../.sot/bootstrap.yaml) and [manifest](../.sot/manifest.yaml), respectively. Managed ROS pull requests and qualifying routine automatic updates remain subject to the declared consent and applicable gates.
 - The Windows app supports configurable 1–4 column layouts per tab and width-aware clip previews. The native suite and isolated WPF fixture exercise the implementation.
 - Multi-column layouts highlight individual cards rather than entire rows. Text cards place the first preview line beside the pin and delete controls when there is enough space; the second line can use the full card width.
 - The app and verification projects target .NET 10.
